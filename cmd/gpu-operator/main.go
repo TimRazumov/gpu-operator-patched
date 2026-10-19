@@ -126,16 +126,17 @@ func main() {
 	}
 
 	options := ctrl.Options{
-		Scheme:                  scheme,
-		Metrics:                 metricsOptions,
-		HealthProbeBindAddress:  probeAddr,
-		PprofBindAddress:        pprofAddr,
-		LeaderElection:          enableLeaderElection,
-		LeaderElectionNamespace: leaderElectionNamespace,
-		LeaderElectionID:        "53822513.nvidia.com",
-		WebhookServer:           webhookServer,
-		Cache:                   operatorcache.Options(operatorNamespace),
-		NewCache:                operatorcache.New,
+		Scheme:                        scheme,
+		Metrics:                       metricsOptions,
+		HealthProbeBindAddress:        probeAddr,
+		PprofBindAddress:              pprofAddr,
+		LeaderElection:                enableLeaderElection,
+		LeaderElectionNamespace:       leaderElectionNamespace,
+		LeaderElectionID:              "53822513.nvidia.com",
+		LeaderElectionReleaseOnCancel: true,
+		WebhookServer:                 webhookServer,
+		Cache:                         operatorcache.Options(operatorNamespace),
+		NewCache:                      operatorcache.New,
 	}
 
 	if enableLeaderElection && int(renewDeadline) != 0 {
