@@ -114,15 +114,12 @@ func (r nodeLabelUpdateReasons) needsUpdate() bool {
 
 // getNodeLabelUpdateReasons collects changes that can affect GPU labels or driver pool membership.
 func (r *NodeLabelingReconciler) getNodeLabelUpdateReasons(ctx context.Context, nodeName string, oldLabels, newLabels map[string]string) (nodeLabelUpdateReasons, error) {
-	oldGPUWorkloadConfig, _ := getWorkloadConfig(oldLabels, true)
-	newGPUWorkloadConfig, _ := getWorkloadConfig(newLabels, true)
-
 	reasons := nodeLabelUpdateReasons{
 		gpuCommonLabelMissing:        hasGPULabels(newLabels) && !hasCommonGPULabel(newLabels),
 		gpuCommonLabelOutdated:       !hasGPULabels(newLabels) && hasCommonGPULabel(newLabels),
 		gpuCommonLabelChanged:        oldLabels[commonGPULabelKey] != newLabels[commonGPULabelKey],
 		commonOperandsLabelChanged:   hasOperandsDisabled(oldLabels) != hasOperandsDisabled(newLabels),
-		gpuWorkloadConfigChanged:     oldGPUWorkloadConfig != newGPUWorkloadConfig,
+		gpuWorkloadConfigChanged:     oldLabels[gpuWorkloadConfigLabelKey] != newLabels[gpuWorkloadConfigLabelKey],
 		migCapableLabelChanged:       hasMIGCapableGPU(oldLabels) != hasMIGCapableGPU(newLabels),
 		osTreeLabelChanged:           oldLabels[nfdOSTreeVersionLabelKey] != newLabels[nfdOSTreeVersionLabelKey],
 		nvidiaDriverOwnerLabelChange: oldLabels[consts.NVIDIADriverOwnerLabel] != newLabels[consts.NVIDIADriverOwnerLabel],
@@ -334,15 +331,17 @@ func (nlc *nodeLabelingController) updateGPUStateLabels(ctx context.Context, lab
 	cp := nlc.clusterPolicy
 	sandboxEnabled := cp != nil && cp.Spec.SandboxWorkloads.IsEnabled()
 	sandboxMode := ""
+	defaultConfig := gpuWorkloadConfigContainer
 	if cp != nil {
 		sandboxMode = cp.Spec.SandboxWorkloads.Mode
+		defaultConfig = getDefaultWorkloadConfig(&cp.Spec.SandboxWorkloads)
 	}
 
-	config, err := getWorkloadConfig(labels, sandboxEnabled)
+	config, err := getWorkloadConfig(labels, sandboxEnabled, defaultConfig)
 	if err != nil {
 		nlc.logger.Info("WARNING: failed to get GPU workload config for node; using default",
 			"NodeName", nodeName, "SandboxEnabled", sandboxEnabled,
-			"Error", err, "defaultGPUWorkloadConfig", defaultGPUWorkloadConfig)
+			"Error", err, "defaultGPUWorkloadConfig", defaultConfig)
 	}
 	gpuWorkloadConfig := &gpuWorkloadConfiguration{
 		config:      config,
