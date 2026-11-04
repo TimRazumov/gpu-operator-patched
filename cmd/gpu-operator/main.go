@@ -258,6 +258,13 @@ func main() {
 	}
 
 	setupLog.Info("starting manager")
+	go func() {
+		select {
+		case <-mgr.Elected():
+			operatorMetrics.Register()
+		case <-ctx.Done():
+		}
+	}()
 	if err := mgr.Start(ctx); err != nil {
 		setupLog.Error(err, "problem running manager")
 		os.Exit(1)
